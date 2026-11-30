@@ -203,13 +203,14 @@
             </div>
         </div>
 
-        <div id="main-tab-container" class="tab-container" style="display: none; gap: 4px; padding: 4px;">
-            <button id="btn-home" class="tab-btn" onclick="showSection('home')" style="background-color: #ffffff; color: #333d4b; border: 1px solid #d9dfe6; font-size: 11.5px; padding: 9px 2px;">🏠 홈</button>
-            <button id="btn-ledger" class="tab-btn" onclick="showSection('ledger')" style="background-color: #2e7d32; color: white; font-size: 11.5px; padding: 9px 2px;">📝 가계부</button>
-            <button id="btn-transfer" class="tab-btn" onclick="showSection('transfer')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11.5px; padding: 9px 2px;">🔄 이체</button>
-            <button id="btn-calendar" class="tab-btn" onclick="showSection('calendar')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11.5px; padding: 9px 2px;">📅 달력</button>
-            <button id="btn-asset" class="tab-btn" onclick="showSection('asset')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11.5px; padding: 9px 2px;">🏦 자산</button>
-            <button id="btn-asset-history" class="tab-btn" onclick="showSection('asset-history')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11.5px; padding: 9px 2px;">💳 계좌</button>
+        <div id="main-tab-container" class="tab-container" style="display: none; gap: 3px; padding: 4px;">
+            <button id="btn-home" class="tab-btn" onclick="showSection('home')" style="background-color: #ffffff; color: #333d4b; border: 1px solid #d9dfe6; font-size: 11px; padding: 9px 1px;">🏠 홈</button>
+            <button id="btn-ledger" class="tab-btn" onclick="showSection('ledger')" style="background-color: #2e7d32; color: white; font-size: 11px; padding: 9px 1px;">📝 가계부</button>
+            <button id="btn-summary" class="tab-btn" onclick="showSection('summary')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 9px 1px;">📊 요약</button>
+            <button id="btn-transfer" class="tab-btn" onclick="showSection('transfer')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 9px 1px;">🔄 이체</button>
+            <button id="btn-calendar" class="tab-btn" onclick="showSection('calendar')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 9px 1px;">📅 달력</button>
+            <button id="btn-asset" class="tab-btn" onclick="showSection('asset')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 9px 1px;">🏦 자산</button>
+            <button id="btn-asset-history" class="tab-btn" onclick="showSection('asset-history')" style="background-color: #e8f5e9; color: #2e7d32; font-size: 11px; padding: 9px 1px;">💳 계좌</button>
         </div>
 
         <!-- ================= [홈 카테고리 선택 화면] ================= -->
@@ -222,7 +223,15 @@
                     <div>
                         <div class="hub-icon-badge" style="background: #e8f5e9;">📝</div>
                         <div class="hub-card-title"><span>가계부</span><span style="color: #2e7d32; font-size: 15px;">➔</span></div>
-                        <div class="hub-card-desc">수입·지출 입력 및 월별 결제 내역 요약</div>
+                        <div class="hub-card-desc">수입·지출 입력 및 고정·예약 지출 등록</div>
+                    </div>
+                </div>
+
+                <div class="home-category-card" onclick="showSection('summary')" style="background: linear-gradient(180deg, #f3fbf8 0%, #ffffff 100%); border-color: #a5d6a7;">
+                    <div>
+                        <div class="hub-icon-badge" style="background: #e8f5e9;">📊</div>
+                        <div class="hub-card-title"><span>결제목록요약</span><span style="color: #1b5e20; font-size: 15px;">➔</span></div>
+                        <div class="hub-card-desc">월별 예산·항목별 요약 및 전체 결제 내역 조회</div>
                     </div>
                 </div>
 
@@ -250,7 +259,7 @@
                     </div>
                 </div>
 
-                <div class="home-category-card" onclick="showSection('asset-history')" style="grid-column: span 2; background: linear-gradient(180deg, #faf6ff 0%, #ffffff 100%); border-color: #e1bee7;">
+                <div class="home-category-card" onclick="showSection('asset-history')" style="background: linear-gradient(180deg, #faf6ff 0%, #ffffff 100%); border-color: #e1bee7;">
                     <div>
                         <div class="hub-icon-badge" style="background: #f3e5f5;">💳</div>
                         <div class="hub-card-title"><span>계좌내역</span><span style="color: #7b1fa2; font-size: 15px;">➔</span></div>
@@ -270,11 +279,11 @@
                     <span style="font-size: 11px; color: #6b7684;">날짜 · 자산 연동 기록</span>
                 </div>
                 
-                <!-- 고정 지출 원클릭 영역 -->
-                <div class="sub-pill-box">
-                    <div style="font-size: 12px; color: #2e7d32; font-weight: 700; margin-bottom: 6px;">📌 고정 지출 원클릭 등록 (클릭 시 선택된 날짜로 즉시 입력)</div>
-                    <div id="fixed-expenses-container" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
-                </div>
+                <!-- 고정 지출 원클릭 팝업 열기 버튼 -->
+                <button type="button" onclick="openFixedExpenseModal()" style="background-color: #f1f8e9; color: #1b5e20; border: 1px solid #a5d6a7; font-size: 13px; padding: 10px 12px; margin-top: 0; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+                    <span>📌 고정 지출 원클릭 등록</span>
+                    <span id="fixed-expense-count-badge" style="background: #2e7d32; color: white; font-size: 11px; padding: 2px 9px; border-radius: 99px; font-weight: 700;">0건 ▾</span>
+                </button>
 
                 <!-- 1행: 날짜 + 연결 자산 -->
                 <div class="form-row">
@@ -348,6 +357,10 @@
                 <div id="scheduled-expenses-list" style="display: flex; flex-direction: column; gap: 7px;"></div>
             </div>
 
+            </div>
+
+        <!-- ================= [결제 목록 요약 섹션] ================= -->
+        <div id="summary-section" style="display: none;">
             <!-- 2. 결제 목록 요약 및 엑셀 저장 바 -->
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; border-bottom: 2px solid #e5e8eb;">
                 <div style="display: flex; align-items: center; gap: 8px;">
@@ -586,6 +599,23 @@
     </div>
 </div>
 
+<!-- ================= [고정 지출 원클릭 팝업 모달] ================= -->
+<div id="fixed-expense-modal" class="modal-overlay" onclick="if(event.target === this) closeFixedExpenseModal()">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #c8e6c9; padding-bottom: 10px;">
+            <h3 style="margin: 0; color: #1b5e20; font-size: 17px;">📌 고정 지출 원클릭 등록</h3>
+            <button onclick="closeFixedExpenseModal()" style="width: auto; padding: 4px 10px; margin: 0; background: #9e9e9e; font-size: 13px;">✕</button>
+        </div>
+        <div style="background: #f1f8e9; padding: 8px 10px; border-radius: 8px; margin-top: 10px; font-size: 12px; color: #2e7d32; font-weight: 700;">
+            항목 클릭 시 선택된 날짜(<span id="fixed-modal-selected-date"></span>)로 즉시 지출이 입력됩니다. (⋮⋮ 드래그 순서변경)
+        </div>
+        <div class="modal-body">
+            <div id="fixed-expenses-container" style="display: flex; flex-direction: column; gap: 8px;"></div>
+        </div>
+        <button onclick="closeFixedExpenseModal()" style="background-color: #8b95a1; margin-top: 4px;">닫기</button>
+    </div>
+</div>
+
 <script>
     const firebaseConfig = {
         apiKey: "AIzaSyDDIfxfay3hphtjDCkR6tR5fH_ubup6BsY",
@@ -651,7 +681,7 @@
     function showSection(section, isPopState = false) {
         const homeHub = document.getElementById('home-hub-section');
         const tabContainer = document.getElementById('main-tab-container');
-        const tabs = ['ledger', 'transfer', 'calendar', 'asset', 'asset-history'];
+        const tabs = ['ledger', 'summary', 'transfer', 'calendar', 'asset', 'asset-history'];
 
         if (!isPopState && currentSection !== section) {
             history.pushState({ section: section }, '');
@@ -680,12 +710,18 @@
         const activeSec = document.getElementById(section + '-section');
         if (activeSec) activeSec.style.display = 'block';
 
+        if (section === 'summary') renderList();
         if (section === 'calendar') renderCalendar();
         if (section === 'asset-history') renderAssetHistorySection();
         window.scrollTo(0, 0);
     }
 
     window.addEventListener('popstate', (event) => {
+        const fixedModal = document.getElementById('fixed-expense-modal');
+        if (fixedModal && fixedModal.style.display === 'flex') {
+            fixedModal.style.display = 'none';
+            return;
+        }
         const modal = document.getElementById('calendar-modal');
         if (modal && modal.style.display === 'flex') {
             modal.style.display = 'none';
@@ -702,7 +738,7 @@
     // [모바일 좌우 스와이프 화면 전환 기능]
     // ==========================================
     (function initSwipeNavigation() {
-        const swipeTabs = ['ledger', 'transfer', 'calendar', 'asset', 'asset-history'];
+        const swipeTabs = ['ledger', 'summary', 'transfer', 'calendar', 'asset', 'asset-history'];
         let touchStartX = 0;
         let touchStartY = 0;
         let isIgnoredTouch = false;
@@ -1580,13 +1616,37 @@
         }
     }
 
+    function openFixedExpenseModal() {
+        const modal = document.getElementById('fixed-expense-modal');
+        const dateSpan = document.getElementById('fixed-modal-selected-date');
+        if (dateSpan) {
+            dateSpan.innerText = document.getElementById('date').value || formatLocalDate(new Date());
+        }
+        renderFixedExpenses();
+        if (modal) {
+            modal.style.display = 'flex';
+            history.pushState({ section: currentSection, fixedModal: true }, '');
+        }
+    }
+
+    function closeFixedExpenseModal() {
+        const modal = document.getElementById('fixed-expense-modal');
+        if (modal) modal.style.display = 'none';
+        if (history.state && history.state.fixedModal) {
+            history.replaceState({ section: currentSection }, '');
+        }
+    }
+
     function renderFixedExpenses() {
+        const badge = document.getElementById('fixed-expense-count-badge');
+        if (badge) badge.innerText = `${fixedExpenses.length}건 ▾`;
+
         const container = document.getElementById('fixed-expenses-container');
         if (!container) return;
         container.innerHTML = '';
 
         if (fixedExpenses.length === 0) {
-            container.innerHTML = '<span style="font-size: 12px; color: #7cb342;">저장된 고정 지출이 없습니다. 아래에 입력 후 [⭐ 현재 입력내용 고정지출로 저장]을 눌러보세요.</span>';
+            container.innerHTML = '<div style="text-align: center; font-size: 13px; color: #7cb342; padding: 20px 8px;">저장된 고정 지출이 없습니다.<br>입력 화면에서 내용 입력 후 [⭐ 현재 입력내용 고정지출로 저장]을 눌러보세요.</div>';
             return;
         }
 
@@ -2007,6 +2067,7 @@
     function editDataById(id) {
         const item = allPayments.find(p => p.id === id);
         if (!item) return;
+        if (currentSection !== 'ledger') showSection('ledger');
         editData(item.id, item.date, item.merchant, Number(item.amount) || 0, item.category || '', item.linkedAssetId || '');
     }
 
