@@ -1311,7 +1311,7 @@
             const toPrefix = toAsset.owner === 'husband' ? '남편' : (toAsset.owner === 'wife' ? '아내' : '공동');
 
             await getCol("가계부결제내역").add({
-                date: document.getElementById('transfer-date').value || formatLocalDate(new Date()), merchant: `[${fromPrefix}]${fromAsset.name} ➔ [${toPrefix}]${toAsset.name}`, amount: amount, category: "자산이체", type: 'transfer', fromAssetId: fromId, toAssetId: toId, memo: memoStr, timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                date: targetDate, merchant: `[${fromPrefix}]${fromAsset.name} ➔ [${toPrefix}]${toAsset.name}`, amount: amountNum, category: "자산이체", type: 'transfer', fromAssetId: fromAsset.id, toAssetId: toAsset.id, memo: item.memo || '', timestamp: firebase.firestore.FieldValue.serverTimestamp()
             });
             alert(`✅ '${displayAlias}' 이체가 완료되었습니다!`);
         } catch (error) {
