@@ -1521,7 +1521,14 @@
             </div>
         `;
 
-        // 4. 내역 리스트 렌더링
+        // 4. 내역 리스트 렌더링 (거래 시점별 잔액 계산 포함)
+        const balanceMap = buildAssetBalanceMap(selectedHistoryAssetId);
+        matchedItems.sort((a, b) => {
+            const dateDiff = (b.data.date || '').localeCompare(a.data.date || '');
+            if (dateDiff !== 0) return dateDiff;
+            return getPaymentTimeMs(b.data) - getPaymentTimeMs(a.data);
+        });
+
         listBox.innerHTML = '';
         if (matchedItems.length === 0) {
             listBox.innerHTML = '<div style="text-align: center; color: #888; padding: 30px 10px; font-size: 14px; background: #fafafa; border-radius: 8px;">해당 조건에 맞는 입출금 내역이 없습니다.</div>';
@@ -1531,26 +1538,34 @@
         matchedItems.forEach(({ data, direction, badgeText, amt, catName }) => {
             const isIn = direction === 'in';
             const amountStr = isIn
-                ? `<strong style="color: #1976d2;">+ ${amt.toLocaleString()}원</strong>`
-                : `<strong style="color: #d32f2f;">- ${amt.toLocaleString()}원</strong>`;
+                ? `<strong style="color: #1976d2; font-size: 15px;">+${amt.toLocaleString()}원</strong>`
+                : `<strong style="color: #191f28; font-size: 15px;">-${amt.toLocaleString()}원</strong>`;
             const badgeStyle = isIn
                 ? 'background: #e3f2fd; color: #1976d2;'
                 : 'background: #ffebee; color: #d32f2f;';
+            const postBal = balanceMap[data.id];
+            const balanceHtml = postBal !== undefined
+                ? `<div style="font-size: 12px; color: #6b7684; margin-top: 2px;">잔액 ${Number(postBal).toLocaleString()}원</div>`
+                : '';
 
             const memoHtml = data.memo ? `<div style="font-size: 0.85em; color: #757575; margin-top: 4px;">📝 메모: ${data.memo}</div>` : '';
 
             const itemDiv = document.createElement('div');
-            itemDiv.style = "padding: 12px; border-bottom: 1px solid #e0e0e0; margin-bottom: 8px; background: #fafafa; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;";
+            itemDiv.style = "padding: 12px; border-bottom: 1px solid #e0e0e0; margin-bottom: 8px; background: #fafafa; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;";
             itemDiv.innerHTML = `
-                <div style="flex: 1;">
+                <div style="flex: 1; min-width: 0;">
                     <div style="font-size: 0.85em; color: #888; margin-bottom: 4px;">
                         ${data.date} <span style="${badgeStyle} padding: 2px 6px; border-radius: 4px; font-size: 11px; margin-left: 5px; font-weight: bold;">${badgeText}</span>
                     </div>
-                    <div style="font-size: 1.05em; margin-bottom: 4px;"><strong>${data.merchant}</strong> - ${amountStr}</div>
-                    <div style="font-size: 0.9em; color: #555;">[항목] ${catName}</div>
+                    <div style="font-size: 1.05em; margin-bottom: 3px;"><strong>${data.merchant}</strong></div>
+                    <div style="font-size: 0.88em; color: #666;">[항목] ${catName}</div>
                     ${memoHtml}
                 </div>
-                <div style="display: flex; gap: 5px; flex-direction: column;">
+                <div style="text-align: right; flex-shrink: 0;">
+                    ${amountStr}
+                    ${balanceHtml}
+                </div>
+                <div style="display: flex; gap: 5px; flex-direction: column; flex-shrink: 0;">
                     ${data.type !== 'transfer' ? `<button onclick="editFromHistory('${data.id}')" style="width: auto; padding: 6px 12px; background-color: #f57c00; font-size: 12px; margin-top: 0; color: white; border: none; border-radius: 4px;">수정</button>` : ''}
                     <button onclick="deletePaymentItem('${data.id}')" style="width: auto; padding: 6px 12px; background-color: #d32f2f; font-size: 12px; margin-top: 0; color: white; border: none; border-radius: 4px;">삭제</button>
                 </div>
@@ -1913,8 +1928,13 @@
             );
         }
 
-        matchedItems.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        matchedItems.sort((a, b) => {
+            const dateDiff = (b.date || '').localeCompare(a.date || '');
+            if (dateDiff !== 0) return dateDiff;
+            return getPaymentTimeMs(b) - getPaymentTimeMs(a);
+        });
 
+        const balanceMap = assetId !== 'unlinked' ? buildAssetBalanceMap(assetId) : {};
         let totalIncome = 0;
         let totalExpense = 0;
         list.innerHTML = '';
@@ -1929,14 +1949,18 @@
 
                 if (item.type === 'income') {
                     totalIncome += amt;
-                    amountHtml = `<strong style="color: #1976d2;">+ ${amt.toLocaleString()}원</strong>`;
+                    amountHtml = `<strong style="color: #1976d2;">+${amt.toLocaleString()}원</strong>`;
                     badgeHtml = `<span style="background: #e3f2fd; color: #1976d2; padding: 2px 6px; border-radius: 4px; font-size: 11px;">수입</span>`;
                 } else {
                     totalExpense += amt;
-                    amountHtml = `<strong style="color: #d32f2f;">- ${amt.toLocaleString()}원</strong>`;
+                    amountHtml = `<strong style="color: #191f28;">-${amt.toLocaleString()}원</strong>`;
                     badgeHtml = `<span style="background: #ffebee; color: #d32f2f; padding: 2px 6px; border-radius: 4px; font-size: 11px;">지출</span>`;
                 }
 
+                const postBal = balanceMap[item.id];
+                const balanceHtml = postBal !== undefined
+                    ? `<div style="font-size: 11.5px; color: #6b7684; margin-top: 2px;">잔액 ${Number(postBal).toLocaleString()}원</div>`
+                    : '';
                 const memoHtml = item.memo ? `<div style="font-size: 11px; color: #888; margin-top: 2px;">📝 ${item.memo}</div>` : '';
 
                 const row = document.createElement('div');
@@ -1948,8 +1972,11 @@
                         <div style="font-size: 12px; color: #666;">[${item.category || '기타'}]</div>
                         ${memoHtml}
                     </div>
-                    <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
-                        ${amountHtml}
+                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                        <div style="text-align: right;">
+                            ${amountHtml}
+                            ${balanceHtml}
+                        </div>
                         <button onclick="editFromCalendar('${item.id}')" style="width: auto; padding: 5px 10px; background-color: #f57c00; font-size: 11px; margin-top: 0; color: white; border: none; border-radius: 4px; white-space: nowrap;">수정</button>
                     </div>
                 `;
@@ -1957,7 +1984,13 @@
             });
         }
 
+        const targetAsset = assetId !== 'unlinked' ? allAssets.find(a => a.id === assetId) : null;
+        const balanceHeader = targetAsset
+            ? `<div style="width: 100%; text-align: center; font-size: 13px; color: #1b5e20; margin-bottom: 6px; padding-bottom: 6px; border-bottom: 1px dashed #c8e6c9;">💰 현재 잔액: <strong>${Number(targetAsset.amount).toLocaleString()}원</strong></div>`
+            : '';
+        summary.style.flexWrap = 'wrap';
         summary.innerHTML = `
+            ${balanceHeader}
             <span style="color: #1976d2;">📈 수입: +${totalIncome.toLocaleString()}원</span>
             <span style="color: #d32f2f;">📉 지출: -${totalExpense.toLocaleString()}원</span>
         `;
@@ -2005,7 +2038,24 @@
                 let linkedStr = '';
                 if (item.linkedAssetId) {
                     const asset = allAssets.find(a => a.id === item.linkedAssetId);
-                    if (asset) linkedStr = ` · 🔗 ${getOwnerBadgeHTML(asset.owner)}${asset.name}`;
+                    if (asset) {
+                        const balMap = buildAssetBalanceMap(asset.id);
+                        const postBal = balMap[item.id] !== undefined ? balMap[item.id] : asset.amount;
+                        linkedStr = ` · 🔗 ${getOwnerBadgeHTML(asset.owner)}${asset.name} (잔액 ${Number(postBal).toLocaleString()}원)`;
+                    }
+                } else if (item.type === 'transfer' && (item.fromAssetId || item.toAssetId)) {
+                    const fromAsset = item.fromAssetId ? allAssets.find(a => a.id === item.fromAssetId) : null;
+                    const toAsset = item.toAssetId ? allAssets.find(a => a.id === item.toAssetId) : null;
+                    const parts = [];
+                    if (fromAsset) {
+                        const b = buildAssetBalanceMap(fromAsset.id)[item.id] ?? fromAsset.amount;
+                        parts.push(`${fromAsset.name} 잔액 ${Number(b).toLocaleString()}원`);
+                    }
+                    if (toAsset) {
+                        const b = buildAssetBalanceMap(toAsset.id)[item.id] ?? toAsset.amount;
+                        parts.push(`${toAsset.name} 잔액 ${Number(b).toLocaleString()}원`);
+                    }
+                    if (parts.length > 0) linkedStr = ` · 🔗 ${parts.join(' / ')}`;
                 }
 
                 const editBtnHtml = item.type !== 'transfer'
@@ -2377,7 +2427,25 @@
                 const targetAsset = allAssets.find(a => a.id === data.linkedAssetId);
                 const linkedAssetName = targetAsset?.name || '알 수 없음';
                 const ownerBadge = targetAsset ? getOwnerBadgeHTML(targetAsset.owner) : '';
-                linkedAssetStr = ` (🔗 ${ownerBadge}${linkedAssetName})`;
+                let balanceStr = '';
+                if (targetAsset) {
+                    const postBal = buildAssetBalanceMap(targetAsset.id)[data.id] ?? targetAsset.amount;
+                    balanceStr = ` · 잔액 ${Number(postBal).toLocaleString()}원`;
+                }
+                linkedAssetStr = ` (🔗 ${ownerBadge}${linkedAssetName}${balanceStr})`;
+            } else if (data.type === 'transfer' && (data.fromAssetId || data.toAssetId)) {
+                const fromAsset = data.fromAssetId ? allAssets.find(a => a.id === data.fromAssetId) : null;
+                const toAsset = data.toAssetId ? allAssets.find(a => a.id === data.toAssetId) : null;
+                const parts = [];
+                if (fromAsset) {
+                    const b = buildAssetBalanceMap(fromAsset.id)[data.id] ?? fromAsset.amount;
+                    parts.push(`${fromAsset.name} 잔액 ${Number(b).toLocaleString()}원`);
+                }
+                if (toAsset) {
+                    const b = buildAssetBalanceMap(toAsset.id)[data.id] ?? toAsset.amount;
+                    parts.push(`${toAsset.name} 잔액 ${Number(b).toLocaleString()}원`);
+                }
+                if (parts.length > 0) linkedAssetStr = ` (🔗 ${parts.join(' / ')})`;
             }
 
             const listItem = document.createElement("div");
@@ -2386,7 +2454,7 @@
                 <div style="flex: 1;">
                     <div style="font-size: 0.85em; color: #888; margin-bottom: 4px;">${data.date} ${typeTag}</div>
                     <div style="font-size: 1.05em; margin-bottom: 4px;"><strong>${data.merchant}</strong> - ${amountStr}</div>
-                    <div style="font-size: 0.9em; color: #555; display: flex; align-items: center;">[항목] ${catName}${linkedAssetStr}</div>
+                    <div style="font-size: 0.9em; color: #555; display: flex; align-items: center; flex-wrap: wrap;">[항목] ${catName}${linkedAssetStr}</div>
                     ${memoHtml}
                 </div>
                 <div style="display: flex; gap: 5px; flex-direction: column;">
@@ -2408,7 +2476,51 @@
             }
         }
     }
+function getPaymentTimeMs(item) {
+        const ts = item.timestamp;
+        if (ts === null) return Number.MAX_SAFE_INTEGER;
+        if (!ts) return 0;
+        if (typeof ts === 'number') return ts;
+        if (typeof ts.toMillis === 'function') return ts.toMillis();
+        if (typeof ts.seconds === 'number') return ts.seconds * 1000 + Math.floor((ts.nanoseconds || 0) / 1000000);
+        return 0;
+    }
 
+    function buildAssetBalanceMap(assetId) {
+        const asset = allAssets.find(a => a.id === assetId);
+        if (!asset) return {};
+
+        const related = allPayments.filter(p => {
+            if (p.type === 'transfer') {
+                return p.fromAssetId === assetId || p.toAssetId === assetId;
+            }
+            return p.linkedAssetId === assetId;
+        });
+
+        related.sort((a, b) => {
+            const dateDiff = (b.date || '').localeCompare(a.date || '');
+            if (dateDiff !== 0) return dateDiff;
+            return getPaymentTimeMs(b) - getPaymentTimeMs(a);
+        });
+
+        let runningBal = Number(asset.amount) || 0;
+        const balanceMap = {};
+
+        related.forEach(p => {
+            balanceMap[p.id] = runningBal;
+            const amt = Number(p.amount) || 0;
+            if (p.type === 'transfer') {
+                if (p.toAssetId === assetId) runningBal -= amt;
+                if (p.fromAssetId === assetId) runningBal += amt;
+            } else if (p.type === 'income') {
+                runningBal -= amt;
+            } else {
+                runningBal += amt;
+            }
+        });
+
+        return balanceMap;
+    }
     async function deletePaymentItem(id) {
         if (!confirm("이 내역을 삭제하시겠습니까? (연결된 자산 잔고도 원래대로 복구됩니다)")) return;
         try {
