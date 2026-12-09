@@ -642,6 +642,34 @@
     </div>
 </div>
 
+<!-- ================= [거래 내역 날짜 지정 복사 모달] ================= -->
+<div id="copy-tx-modal" class="modal-overlay" style="z-index: 10050;" onclick="if(event.target === this) closeCopyTransactionModal()">
+    <div class="modal-content">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #bbdefb; padding-bottom: 10px;">
+            <h3 style="margin: 0; color: #1565c0; font-size: 17px;">📋 내역 날짜 지정 복사</h3>
+            <button type="button" onclick="closeCopyTransactionModal()" style="width: auto; padding: 4px 10px; margin: 0; background: #9e9e9e; font-size: 13px;">✕</button>
+        </div>
+        <div id="copy-tx-summary" style="background: #f4f8ff; border: 1px solid #cfe2ff; padding: 11px 12px; border-radius: 10px; margin-top: 12px; font-size: 13px; line-height: 1.55; color: #191f28;"></div>
+        <input type="hidden" id="copy-tx-source-id">
+        <div style="margin-top: 12px;">
+            <label style="color: #1565c0;">📅 복사할 날짜 지정 (이번 달 기본 선택)</label>
+            <input type="date" id="copy-tx-date" style="margin-top: 4px;">
+        </div>
+        <div style="margin-top: 10px;">
+            <label>💰 금액 (원) <span style="font-size: 11.5px; color: #8b95a1; font-weight: 500;">· 필요 시 수정 가능</span></label>
+            <input type="number" id="copy-tx-amount" style="margin-top: 4px;">
+        </div>
+        <div style="margin-top: 10px;">
+            <label>📝 메모 <span style="font-size: 11.5px; color: #8b95a1; font-weight: 500;">· 선택</span></label>
+            <input type="text" id="copy-tx-memo" placeholder="메모 입력" style="margin-top: 4px;">
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 14px;">
+            <button type="button" id="copy-tx-submit-btn" onclick="executeCopyTransaction()" style="flex: 1.5; background-color: #1565c0; margin-top: 0;">이 날짜로 복사 등록</button>
+            <button type="button" onclick="closeCopyTransactionModal()" style="flex: 0.7; background-color: #8b95a1; margin-top: 0;">취소</button>
+        </div>
+    </div>
+</div>
+
 <!-- ================= [Gemini AI API 키 설정 모달] ================= -->
 <div id="ai-key-modal" class="modal-overlay" onclick="if(event.target === this) closeAiKeyModal()">
     <div class="modal-content">
@@ -2032,12 +2060,13 @@
                         <div style="font-size: 12px; color: #666;">[${item.category || '기타'}]</div>
                         ${memoHtml}
                     </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;">
+                    <div style="display: flex; align-items: center; gap: 5px; flex-shrink: 0;">
                         <div style="text-align: right;">
                             ${amountHtml}
                             ${balanceHtml}
                         </div>
-                        <button onclick="editFromCalendar('${item.id}')" style="width: auto; padding: 5px 10px; background-color: #f57c00; font-size: 11px; margin-top: 0; color: white; border: none; border-radius: 4px; white-space: nowrap;">수정</button>
+                        <button onclick="openCopyTransactionModal('${item.id}')" style="width: auto; padding: 5px 8px; background-color: #1565c0; font-size: 11px; margin-top: 0; color: white; border: none; border-radius: 4px; white-space: nowrap;">복사</button>
+                        <button onclick="editFromCalendar('${item.id}')" style="width: auto; padding: 5px 8px; background-color: #f57c00; font-size: 11px; margin-top: 0; color: white; border: none; border-radius: 4px; white-space: nowrap;">수정</button>
                     </div>
                 `;
                 list.appendChild(row);
@@ -2116,6 +2145,9 @@
                         parts.push(`${toAsset.name} 잔액 ${Number(b).toLocaleString()}원`);
                     }
                     if (parts.length > 0) linkedStr = ` · 🔗 ${parts.join(' / ')}`;
+                }
+                if (item.type !== 'transfer') {
+                    linkedStr += ` <button type="button" onclick="openCopyTransactionModal('${item.id}')" style="width: auto; padding: 2px 7px; margin: 0 0 0 5px; background-color: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; font-size: 11px; font-weight: 700; border-radius: 4px; vertical-align: middle;">📋 복사</button>`;
                 }
 
                 const editBtnHtml = item.type !== 'transfer'
@@ -2508,11 +2540,15 @@
                 if (parts.length > 0) linkedAssetStr = ` (🔗 ${parts.join(' / ')})`;
             }
 
+            const copyBtnHtml = data.type !== 'transfer'
+                ? ` <button type="button" onclick="openCopyTransactionModal('${data.id}')" style="width: auto; padding: 2px 7px; margin: 0 0 0 6px; background-color: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; font-size: 11px; font-weight: 700; border-radius: 4px; vertical-align: middle;">📋 복사</button>`
+                : '';
+
             const listItem = document.createElement("div");
             listItem.style = "padding: 12px; border-bottom: 1px solid #e0e0e0; margin-bottom: 8px; background: #fafafa; border-radius: 8px; display: flex; justify-content: space-between; align-items: center;";
             listItem.innerHTML = `
                 <div style="flex: 1;">
-                    <div style="font-size: 0.85em; color: #888; margin-bottom: 4px;">${data.date} ${typeTag}</div>
+                    <div style="font-size: 0.85em; color: #888; margin-bottom: 4px;">${data.date} ${typeTag}${copyBtnHtml}</div>
                     <div style="font-size: 1.05em; margin-bottom: 4px;"><strong>${data.merchant}</strong> - ${amountStr}</div>
                     <div style="font-size: 0.9em; color: #555; display: flex; align-items: center; flex-wrap: wrap;">[항목] ${catName}${linkedAssetStr}</div>
                     ${memoHtml}
@@ -3109,6 +3145,122 @@ function getPaymentTimeMs(item) {
         }
     })();
 // ==========================================
+    // [거래 내역 날짜 지정 복사 기능]
+    // ==========================================
+    function openCopyTransactionModal(paymentId) {
+        const item = allPayments.find(p => p.id === paymentId);
+        if (!item) {
+            alert("복사할 원본 내역을 찾을 수 없습니다.");
+            return;
+        }
+        if (item.type === 'transfer') {
+            alert("자산 이체 내역은 복사 기능을 지원하지 않습니다.");
+            return;
+        }
+
+        // 이번 달(현재 월) 기준으로 원본 일자(DD)를 맞춘 기본 날짜 계산
+        const now = new Date();
+        const curYear = now.getFullYear();
+        const curMonth = now.getMonth() + 1;
+        const origDay = (item.date && item.date.length >= 10) ? (Number(item.date.slice(8, 10)) || now.getDate()) : now.getDate();
+        const maxDayInCurMonth = new Date(curYear, curMonth, 0).getDate();
+        const targetDay = Math.min(origDay, maxDayInCurMonth);
+        const defaultTargetDate = `${curYear}-${String(curMonth).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
+
+        const isIncome = item.type === 'income';
+        const typeBadge = isIncome
+            ? `<span style="background: #e3f2fd; color: #1976d2; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700;">수입</span>`
+            : `<span style="background: #ffebee; color: #d32f2f; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: 700;">지출</span>`;
+
+        const linkedAsset = item.linkedAssetId ? allAssets.find(a => a.id === item.linkedAssetId) : null;
+        const assetLine = linkedAsset
+            ? `<div style="font-size: 12px; color: #1565c0; margin-top: 3px;">🔗 연결 자산: <strong>${linkedAsset.name}</strong> (잔액 자동 반영)</div>`
+            : `<div style="font-size: 12px; color: #6b7684; margin-top: 3px;">🔗 연결 자산 없음</div>`;
+
+        document.getElementById('copy-tx-source-id').value = item.id;
+        document.getElementById('copy-tx-date').value = defaultTargetDate;
+        document.getElementById('copy-tx-amount').value = Number(item.amount) || 0;
+        document.getElementById('copy-tx-memo').value = item.memo || '';
+        document.getElementById('copy-tx-summary').innerHTML = `
+            <div style="font-size: 11.5px; color: #6b7684; margin-bottom: 4px;">원본 날짜: ${item.date} · ${typeBadge}</div>
+            <div style="font-size: 15px; font-weight: 800;">${item.merchant} <span style="font-size: 12.5px; font-weight: 500; color: #555;">[${item.category || '기타'}]</span></div>
+            ${assetLine}
+        `;
+
+        document.getElementById('copy-tx-modal').style.display = 'flex';
+    }
+
+    function closeCopyTransactionModal() {
+        const modal = document.getElementById('copy-tx-modal');
+        if (modal) modal.style.display = 'none';
+    }
+
+    async function executeCopyTransaction() {
+        const sourceId = document.getElementById('copy-tx-source-id').value;
+        const targetDate = document.getElementById('copy-tx-date').value;
+        const amountNum = Number(document.getElementById('copy-tx-amount').value);
+        const memoVal = document.getElementById('copy-tx-memo').value.trim();
+
+        const item = allPayments.find(p => p.id === sourceId);
+        if (!item) {
+            alert("원본 내역을 찾을 수 없습니다.");
+            closeCopyTransactionModal();
+            return;
+        }
+        if (!targetDate) {
+            alert("복사할 날짜를 선택해주세요.");
+            return;
+        }
+        if (!amountNum || amountNum <= 0) {
+            alert("올바른 금액을 입력해주세요.");
+            return;
+        }
+
+        const btn = document.getElementById('copy-tx-submit-btn');
+        if (btn) {
+            btn.disabled = true;
+            btn.innerText = '복사 등록 중...';
+        }
+
+        try {
+            const txType = item.type === 'income' ? 'income' : 'expense';
+            await getCol("가계부결제내역").add({
+                date: targetDate,
+                merchant: item.merchant || '',
+                amount: amountNum,
+                category: item.category || '기타',
+                type: txType,
+                linkedAssetId: item.linkedAssetId || '',
+                memo: memoVal,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            if (item.linkedAssetId && allAssets.some(a => a.id === item.linkedAssetId)) {
+                const delta = txType === 'income' ? amountNum : -amountNum;
+                await getCol("가계부자산목록").doc(item.linkedAssetId).update({
+                    amount: firebase.firestore.FieldValue.increment(delta)
+                });
+            }
+
+            closeCopyTransactionModal();
+            const calModal = document.getElementById('calendar-modal');
+            if (calModal && calModal.style.display === 'flex') {
+                calModal.style.display = 'none';
+            }
+
+            const typeLabel = txType === 'income' ? '수입' : '지출';
+            alert(`✅ ${targetDate} 날짜로 [${item.merchant} ${amountNum.toLocaleString()}원] ${typeLabel} 내역이 복사되었습니다!`);
+        } catch (error) {
+            alert("내역 복사 실패: " + error.message);
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerText = '이 날짜로 복사 등록';
+            }
+        }
+    }
+
+    // ==========================================
     // [Gemini API 키 관리 및 공용 호출 함수]
     // ==========================================
     function openAiKeyModal() {
