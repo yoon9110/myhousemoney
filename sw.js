@@ -1,7 +1,13 @@
-const CACHE_NAME = 'myhousemoney-v2';
+const CACHE_NAME = 'myhousemoney-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
+  './style.css',
+  './js/firebase-init.js',
+  './js/assets.js',
+  './js/ledger.js',
+  './js/calendar.js',
+  './js/ai.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
