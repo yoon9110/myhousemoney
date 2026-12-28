@@ -428,16 +428,6 @@
                 <button onclick="document.getElementById('search-keyword').value=''; renderList();" style="width: auto; padding: 9px 13px; margin: 0; background-color: #8b95a1; font-size: 12px; white-space: nowrap; border-radius: 10px;">초기화</button>
             </div>
 
-            <!-- [4번 기능] AI 자연어 가계부 질문 검색 -->
-            <div style="background: #f4f8ff; border: 1px solid #cfe2ff; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;">
-                <div style="font-size: 12px; font-weight: 800; color: #1565c0; margin-bottom: 6px;">🤖 AI 자연어 질문 검색</div>
-                <div style="display: flex; gap: 6px;">
-                    <input type="text" id="ai-nl-query" onkeydown="if(event.key==='Enter') runAiNaturalSearch();" placeholder="예: 최근 3개월 식비 합계 / 남편 카드 지출" style="padding: 8px 11px; font-size: 13.5px; background: white;">
-                    <button type="button" id="ai-nl-btn" onclick="runAiNaturalSearch()" style="width: auto; padding: 8px 13px; margin: 0; background-color: #1565c0; font-size: 12.5px; white-space: nowrap; border-radius: 10px;">질문</button>
-                </div>
-                <div id="ai-nl-result" style="display: none; margin-top: 9px; background: #ffffff; border: 1px solid #bbdefb; border-radius: 10px; padding: 11px; font-size: 13px; line-height: 1.55;"></div>
-            </div>
-
             <!-- [3번 기능] AI 월간 소비 패턴 분석 & 예산 코칭 -->
             <div style="background: #f5fbf6; border: 1px solid #c8e6c9; border-radius: 12px; padding: 10px 12px; margin-bottom: 12px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -722,7 +712,7 @@
         <div style="background: #f4f8ff; padding: 10px 12px; border-radius: 8px; margin-top: 10px; font-size: 12px; color: #1e3a8a; line-height: 1.55;">
             1. <strong>Google AI Studio</strong>(aistudio.google.com/apikey) 접속<br>
             2. <strong>Create API key</strong> 클릭 후 발급된 키(<code>AIza...</code>) 복사<br>
-            3. 아래 칸에 붙여넣고 저장하면 영수증 인식·소비 코칭·자연어 검색이 활성화됩니다.
+            3. 아래 칸에 붙여넣고 저장하면 영수증 인식·소비 코칭이 활성화됩니다.
         </div>
         <div style="margin-top: 12px;">
             <label style="color: #1565c0;">🔑 내 Gemini API 키</label>
@@ -770,6 +760,8 @@
     let scheduledExpenses = [];
     let monthlyBudget = 0;
     let geminiApiKey = localStorage.getItem('gemini_api_key') || '';
+    const LAST_LINKED_ASSET_KEY = 'last_linked_asset_id';
+    let lastSelectedLinkedAssetId = localStorage.getItem(LAST_LINKED_ASSET_KEY) || '';
     let unsubAiConfig = null;
     let isAssetsLoaded = false;
     let isScheduledLoaded = false;
@@ -2277,7 +2269,8 @@
         document.getElementById('schedule-action-row').style.display = "flex";
         document.getElementById('edit-buttons').style.display = "none";
         document.getElementById('merchant').value = ''; document.getElementById('amount').value = '';
-        document.getElementById('category').value = ''; setCustomAssetSelect('linked-asset', '');
+        document.getElementById('category').value = '';
+        setCustomAssetSelect('linked-asset', lastSelectedLinkedAssetId);
         document.getElementById('date').value = formatLocalDate(new Date());
         const msgBox = document.getElementById('smart-match-msg');
         if (msgBox) msgBox.style.display = 'none';
@@ -2830,7 +2823,13 @@ function getPaymentTimeMs(item) {
             const noneItem = document.createElement('div');
             noneItem.className = 'custom-asset-none';
             noneItem.innerText = emptyText;
-            noneItem.onclick = () => setCustomAssetSelect(selectId, '');
+            noneItem.onclick = () => {
+                if (selectId === 'linked-asset') {
+                    lastSelectedLinkedAssetId = '';
+                    localStorage.removeItem(LAST_LINKED_ASSET_KEY);
+                }
+                setCustomAssetSelect(selectId, '');
+            };
             menuEl.appendChild(noneItem);
 
             const listContainer = document.createElement('div');
@@ -2850,13 +2849,26 @@ function getPaymentTimeMs(item) {
                     </div>
                     <span style="font-size: 12px; font-weight: 700; color: ${amtColor}; white-space: nowrap;">${Number(asset.amount).toLocaleString()}원</span>
                 `;
-                opt.onclick = () => setCustomAssetSelect(selectId, asset.id);
+                opt.onclick = () => {
+                    if (selectId === 'linked-asset') {
+                        lastSelectedLinkedAssetId = asset.id;
+                        localStorage.setItem(LAST_LINKED_ASSET_KEY, asset.id);
+                    }
+                    setCustomAssetSelect(selectId, asset.id);
+                };
                 listContainer.appendChild(opt);
             });
             menuEl.appendChild(listContainer);
 
             // 현재 선택된 값의 표시 이름(잔액 등) 최신화
-            const validVal = (currentVal && allAssets.find(a => a.id === currentVal)) ? currentVal : '';
+            const preferredVal = (selectId === 'linked-asset' && !editingId)
+                ? (currentVal || lastSelectedLinkedAssetId)
+                : currentVal;
+            const validVal = (preferredVal && allAssets.find(a => a.id === preferredVal)) ? preferredVal : '';
+            if (selectId === 'linked-asset' && isAssetsLoaded && lastSelectedLinkedAssetId && !allAssets.find(a => a.id === lastSelectedLinkedAssetId)) {
+                lastSelectedLinkedAssetId = '';
+                localStorage.removeItem(LAST_LINKED_ASSET_KEY);
+            }
             setCustomAssetSelect(selectId, validVal);
             if (wasOpen) menuEl.style.display = 'block';
 
@@ -3903,160 +3915,6 @@ function getPaymentTimeMs(item) {
             }
         } finally {
             if (btn) { btn.disabled = false; btn.innerText = '리포트 생성'; }
-        }
-    }
-
-    // ==========================================
-    // [4번 기능] AI 자연어 가계부 질문 검색
-    // ==========================================
-    function clearAiNaturalSearch() {
-        const qInput = document.getElementById('ai-nl-query');
-        const resBox = document.getElementById('ai-nl-result');
-        if (qInput) qInput.value = '';
-        if (resBox) {
-            resBox.style.display = 'none';
-            resBox.innerHTML = '';
-        }
-    }
-
-    async function runAiNaturalSearch() {
-        const qInput = document.getElementById('ai-nl-query');
-        const queryText = qInput ? qInput.value.trim() : '';
-        if (!queryText) {
-            alert("질문할 내용을 입력해주세요! (예: 최근 3개월 식비 합계)");
-            return;
-        }
-        if (!ensureGeminiApiKey()) return;
-
-        const btn = document.getElementById('ai-nl-btn');
-        const resBox = document.getElementById('ai-nl-result');
-        const todayStr = formatLocalDate(new Date());
-        const allCats = getAllUniqueValues('category');
-        const assetInfo = allAssets.map(a => ({
-            id: a.id,
-            owner: a.owner,
-            ownerKr: a.owner === 'husband' ? '남편' : (a.owner === 'wife' ? '아내' : '공동'),
-            name: a.name,
-            type: a.type
-        }));
-
-        if (btn) { btn.disabled = true; btn.innerText = '검색 중'; }
-        resBox.style.display = 'block';
-        resBox.innerHTML = '⏳ 질문 의도를 분석해 내역을 집계하고 있습니다...';
-
-        try {
-            const prompt = `당신은 가계부 검색 쿼리 변환기입니다. 사용자의 자연어 질문을 분석하여 아래 JSON 필터 조건으로 변환하세요.
-
-- 오늘 날짜: ${todayStr}
-- 존재하는 항목(카테고리) 목록: ${JSON.stringify(allCats)}
-- 등록된 자산 목록: ${JSON.stringify(assetInfo)}
-- 사용자 질문: "${queryText}"
-
-반환 JSON 스키마:
-{
-  "summaryTitle": "검색 조건을 한 줄로 요약한 제목 (예: 최근 3개월 식비 지출 내역)",
-  "startDate": "YYYY-MM-DD 또는 제한 없으면 빈 문자열 ''",
-  "endDate": "YYYY-MM-DD 또는 제한 없으면 빈 문자열 ''",
-  "type": "expense | income | transfer | all",
-  "owner": "husband | wife | common | all (소유자 언급 시 지정, 없으면 all)",
-  "assetIds": ["특정 카드나 계좌가 언급된 경우 일치하는 자산 id 배열, 없으면 빈 배열 []"],
-  "categories": ["질문과 관련된 항목(카테고리)명 배열 (존재하는 항목 목록에서 매칭), 제한 없으면 빈 배열 []"],
-  "keywords": ["결제처나 메모에서 추가로 찾을 키워드 배열 (항목으로 이미 걸러진 경우 비워둘 것), 없으면 빈 배열 []"]
-}`;
-
-            const filter = await callGeminiAPI([{ text: prompt }], true);
-
-            const matched = allPayments.filter(p => {
-                if (filter.startDate && (!p.date || p.date < filter.startDate)) return false;
-                if (filter.endDate && (!p.date || p.date > filter.endDate)) return false;
-
-                if (filter.type && filter.type !== 'all') {
-                    const pType = p.type || 'expense';
-                    if (pType !== filter.type) return false;
-                }
-
-                const linkedAsset = p.linkedAssetId ? allAssets.find(a => a.id === p.linkedAssetId) : null;
-                const fromAsset = p.fromAssetId ? allAssets.find(a => a.id === p.fromAssetId) : null;
-                const toAsset = p.toAssetId ? allAssets.find(a => a.id === p.toAssetId) : null;
-
-                if (filter.owner && filter.owner !== 'all') {
-                    const owners = [linkedAsset?.owner, fromAsset?.owner, toAsset?.owner].filter(Boolean);
-                    if (!owners.includes(filter.owner)) return false;
-                }
-
-                if (Array.isArray(filter.assetIds) && filter.assetIds.length > 0) {
-                    const ids = [p.linkedAssetId, p.fromAssetId, p.toAssetId].filter(Boolean);
-                    if (!ids.some(id => filter.assetIds.includes(id))) return false;
-                }
-
-                if (Array.isArray(filter.categories) && filter.categories.length > 0) {
-                    const cat = (p.category || '기타').toLowerCase();
-                    if (!filter.categories.some(c => cat.includes(String(c).toLowerCase()))) return false;
-                }
-
-                if (Array.isArray(filter.keywords) && filter.keywords.length > 0) {
-                    const hay = `${p.merchant || ''} ${p.category || ''} ${p.memo || ''}`.toLowerCase();
-                    if (!filter.keywords.some(k => hay.includes(String(k).toLowerCase()))) return false;
-                }
-
-                return true;
-            });
-
-            matched.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-            let sumIncome = 0, sumExpense = 0, sumTransfer = 0;
-            matched.forEach(p => {
-                const amt = Number(p.amount) || 0;
-                if (p.type === 'income') sumIncome += amt;
-                else if (p.type === 'transfer') sumTransfer += amt;
-                else sumExpense += amt;
-            });
-
-            const periodStr = (filter.startDate || filter.endDate)
-                ? `${filter.startDate || '처음'} ~ ${filter.endDate || '현재'}`
-                : '전체 기간';
-
-            let statLine = '';
-            if (sumExpense > 0) statLine += `<span style="color:#d32f2f; font-weight:800;">지출 -${sumExpense.toLocaleString()}원</span> `;
-            if (sumIncome > 0) statLine += `<span style="color:#1976d2; font-weight:800;">수입 +${sumIncome.toLocaleString()}원</span> `;
-            if (sumTransfer > 0) statLine += `<span style="color:#555; font-weight:800;">이체 ${sumTransfer.toLocaleString()}원</span> `;
-            if (!statLine) statLine = '<span style="color:#6b7684;">0원</span>';
-
-            const previewRows = matched.slice(0, 8).map(p => {
-                const amt = Number(p.amount) || 0;
-                const sign = p.type === 'income' ? '+' : (p.type === 'transfer' ? '' : '-');
-                const color = p.type === 'income' ? '#1976d2' : (p.type === 'transfer' ? '#555' : '#d32f2f');
-                return `<div style="display:flex; justify-content:space-between; padding:5px 0; border-top:1px dashed #e5e8eb; font-size:12px;">
-                    <span style="color:#4e5968;">${p.date} · <strong>${p.merchant}</strong> [${p.category || '기타'}]</span>
-                    <span style="color:${color}; font-weight:700; white-space:nowrap; margin-left:6px;">${sign}${amt.toLocaleString()}원</span>
-                </div>`;
-            }).join('');
-
-            const moreNote = matched.length > 8
-                ? `<div style="text-align:center; font-size:11px; color:#8b95a1; margin-top:4px;">외 ${matched.length - 8}건 더 있음</div>`
-                : '';
-
-            resBox.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:4px;">
-                    <div>
-                        <div style="font-weight:800; color:#1565c0;">💡 ${filter.summaryTitle || queryText}</div>
-                        <div style="font-size:11.5px; color:#6b7684;">기간: ${periodStr} · 총 ${matched.length}건</div>
-                    </div>
-                    <button type="button" onclick="clearAiNaturalSearch()" style="width:auto; padding:3px 8px; margin:0; background:#e5e8eb; color:#4e5968; font-size:11px; border-radius:6px;">닫기</button>
-                </div>
-                <div style="background:#f8fafc; padding:7px 10px; border-radius:8px; margin:6px 0; font-size:14px;">
-                    합계: ${statLine}
-                </div>
-                ${matched.length > 0 ? previewRows + moreNote : '<div style="color:#8b95a1; font-size:12.5px; padding:6px 0;">조건에 일치하는 내역이 없습니다.</div>'}
-            `;
-        } catch (error) {
-            if (error.message === "API_KEY_MISSING") {
-                resBox.style.display = 'none';
-            } else {
-                resBox.innerHTML = `❌ 검색 실패: ${error.message}`;
-            }
-        } finally {
-            if (btn) { btn.disabled = false; btn.innerText = '질문'; }
         }
     }
 </script>
